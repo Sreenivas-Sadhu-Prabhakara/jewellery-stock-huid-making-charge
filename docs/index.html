@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Jewellery Stock, HUID &amp; Making-Charge Biller · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for small gold and silver jewellers: stock by purity, gross and net weight and recorded HUID; billing from the day's metal rate you type in, stamped onto the bill at the moment of billing; making charges per gram or flat; GST rates you enter and confirm; and an invoice that shows the customer how every figure was reached.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Jewellery Biller <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Retail · gold and silver · India</p>
+    <h1>Stock by weight and purity, HUID recorded, bills that show their working</h1>
+    <p class="lede">Every gold bill is the same sum done by hand under pressure: the day's rate times the net weight times the purity, plus making, plus GST. Get one step wrong and you have either underquoted your own stock or overcharged somebody who can check it on their phone. This does the sum in integers, freezes the rate onto the bill at the moment of billing, and prints the whole derivation so the customer can follow it at the counter.</p>
+    <div class="who">
+      <span class="pill">Small gold and silver jewellers billing by weight</span>
+      <span class="pill reg">BIS Hallmarking (HUID) recorded · GST rates are yours to enter</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>What it does</h2>
+
+    <p><strong>It holds the stock the way the stock actually is.</strong> Each piece carries a tag, a purity, a <em>gross</em> weight, the weight of whatever comes off it — stones, beads, thread, lac filling — and the <em>net</em> weight that the metal is actually priced on. The net is derived from the other two and never typed, so the deduction is always visible and always adds up. The piece also carries the HUID as it is printed on it, what you paid, where it is kept, and the making charge you normally ask for it.</p>
+
+    <p><strong>You type the day's rate in.</strong> This tool makes no outbound network call of any kind: there is no bullion feed in it, no "live rate", nothing to go wrong when the internet does. You read the rate off your association's board, your supplier's message or the paper, and you enter it once a day, per metal, as the rate <em>per gram of fine metal</em>. Every purity is priced from it by its own fineness, and the moment you type a figure the tool shows you what it makes a gram of 22K, 18K and everything else — so a caratage rate typed into the fine-metal box is obvious on the screen rather than on somebody's bill.</p>
+
+    <p><strong>The rate is stamped onto the bill at the moment of billing.</strong> Not looked up again later: <em>copied onto the document</em>, along with the fineness, the making basis and the tax rates, exactly as they stood. Gold moves tomorrow and last week's invoice does not. There is a test in this repository that issues a bill, then moves the rate up, down, backwards in time and over the very day the bill was issued on, changes the fineness, changes every tax rate, and asserts the issued document is still byte-for-byte identical.</p>
+
+    <p><strong>The invoice register is append-only.</strong> There is no edit path and no delete path in the code — look for them. A mistake is put right by issuing a <em>correction</em>: a new document that names the one it supersedes and says why. Both stay on the register and both print. The original is shown as superseded, and that mark is worked out by looking for the document that supersedes it rather than written onto the original, because writing onto the original would be the edit the register refuses. The day's takings are replayed from the documents every time they are asked for; there is no stored running total anywhere in this tool.</p>
+
+    <p><strong>Stock is valued on one basis, stated.</strong> Cost or the metal rate in force on the day — chosen explicitly, printed on the face of every valuation, never mixed into one figure. A piece that cannot be valued on the chosen basis is <em>named</em> and left out of the total, never counted as nought.</p>
+
+    <h2>A bill, worked out in front of the customer</h2>
+
+    <p>A plain 22-carat bangle with kundan stones, on a day the shop entered a fine-gold rate of ₹7,500.00 a gram. This is the tool's own printed output, not an illustration:</p>
+
+<pre>1. Plain bangle   [tag B-101]
+   HUID: AB1234  (recorded as printed on the piece; not verified by this tool)
+   Purity: 22 carat gold · 916/1000 fine
+   Weight: gross 12.500 g   less 2.300 g (kundan stones)   net 10.200 g
+   Gold rate used: Rs 7500.00 per gram of FINE metal, for 2026-12-15
+   which is Rs 6870.00 per gram at 22K
+   How this line was worked out:
+     gross 12.500 g − 2.300 g deducted = net 10.200 g
+     gold rate ₹7500.00 per gram fine × 916/1000 fine = ₹6870.00 per gram at 22K
+     ₹7500.00 per gram fine × 10.200 g × 916 ÷ 1000000 = ₹70074.00 metal value (half-up to the nearest paisa)
+     stones charged separately: ₹2000.00
+     making ₹500.00 per gram × 10.200 g charged = ₹5100.00
+     GST on goods: ₹72074.00 × 3.00% = ₹2162.22
+     GST on making: ₹5100.00 × 5.00% = ₹255.00
+     line total ₹79591.22</pre>
+
+    <p>The customer can check every step with the scale in front of them: ₹6,870.00 a gram times 10.2 grams is ₹70,074.00. The 3.00% and the 5.00% in that example are <strong>the shop's own figures, which that shop entered and confirmed</strong> — this tool ships no GST rate at all. See below.</p>
+
+    <h2>The arithmetic, and why it is in integers</h2>
+
+    <p>A gold bill is the one place a rounding error cannot hide. So there is no floating-point number anywhere in this tool's money path. Weights are whole <strong>milligrams</strong> — a jewellery scale reads 10.235 g, which is exactly 10,235 mg, so nothing is lost. Rates and amounts are whole <strong>paise</strong>. Purity is a <strong>fineness in parts per thousand</strong>. A value is one integer multiplication and <em>one</em> division:</p>
+
+<pre>metal value = rate per gram of fine metal × weight in mg × fineness
+              ÷ (1000 mg/g × 1000 per mille)</pre>
+
+    <p>rounded <strong>half away from zero to the nearest paisa</strong>, once per amount, never to a running total — so the lines on a bill add up to its total exactly, with no crumb left over to absorb. The rounding mode is printed on every bill. Typing "0.07" into this tool gives you seven paise, which is something a float cannot promise.</p>
+
+    <div class="featgrid">
+      <div class="feat">
+        <h3>Gross, net and stones</h3>
+        <p>Three weights, the net derived from the other two, the deduction named on the bill. The gross is never what gets priced.</p>
+      </div>
+      <div class="feat">
+        <h3>Making: per gram or flat</h3>
+        <p>Both supported, never conflated. A line is one basis or the other, the bill says which, and a making charge carrying figures for both bases is refused before it can be billed.</p>
+      </div>
+      <div class="feat">
+        <h3>Wastage, if you charge it</h3>
+        <p>A percentage of the net weight, added as extra <em>metal weight</em> and priced at the metal rate — not folded into the making charge, and shown separately on the line.</p>
+      </div>
+      <div class="feat">
+        <h3>Purity is yours</h3>
+        <p>You define the grades and the fineness you bill at. Seeded grades are nothing but the carat arithmetic, and none of them ships confirmed.</p>
+      </div>
+      <div class="feat">
+        <h3>Price it before you commit</h3>
+        <p>The counter can price a whole bill, with its full derivation, without recording anything. Only issuing it puts it on the register.</p>
+      </div>
+      <div class="feat">
+        <h3>Corrections, not edits</h3>
+        <p>Append-only. A correction is a new document naming the one it supersedes. Both print; the superseded one drops out of the day's takings.</p>
+      </div>
+    </div>
+
+    <h2>HUID: this tool records it, and that is all it does</h2>
+
+    <div class="note">
+      <p><strong>A HUID is assigned by BIS.</strong> This tool records the code as it is printed on the piece. It cannot verify a HUID against BIS or against anything else, there is no check-digit algorithm in it, and it does not determine which pieces require hallmarking — that is regulation, and it is not this tool's to state.</p>
+      <p>The only check performed is a <em>shape</em> check: six alphanumeric characters is a code-shaped thing and anything else is probably a typing mistake worth catching at the counter.</p>
+    </div>
+
+    <p>So a piece is in exactly one of three states, and the words are the point:</p>
+
+    <ul>
+      <li><strong>Recorded</strong> — a code of the right shape is on the register. This is not a finding that the piece is compliant.</li>
+      <li><strong>Not recorded</strong> — this register has no HUID for the piece. This is <em>not</em> a finding that the piece is unhallmarked, and <em>not</em> a finding about compliance in either direction. The only thing that settles it is looking at the piece.</li>
+      <li><strong>Recorded but not in HUID shape</strong> — something was entered that is not six alphanumeric characters. It is shouted about on the screen and on the bill, rather than quietly treated as absent, because a mistyped code that reads as "no code" is wrong in both directions.</li>
+    </ul>
+
+    <p>A HUID recorded against more than one piece is surfaced on the HUID board as something to look at, since a HUID identifies one piece.</p>
+
+    <h2>GST: this tool ships no rate, deliberately</h2>
+
+    <div class="note">
+      <p><strong>Every GST rate in this tool starts at nought and unconfirmed, and that is not a claim that the rate is nought. It is a refusal to guess.</strong></p>
+      <p>GST on jewellery is not one rate. There is the metal; there is the question of whether a making charge is part of a composite supply with the goods or a separate supply of job work; and there is whatever a hallmarking charge recovered from the customer is. Those answers have moved with notifications and circulars, and they also turn on facts only the shop knows. A guessed rate on a tax invoice is worse than no rate, because the invoice looks finished.</p>
+      <p>So there are <strong>three separate user-editable rates</strong>, each with a box for where you got it, each with a tick. A shop whose accountant says all three are the same number enters that number three times and ticks each. <strong>Until every rate a bill uses is ticked, that bill prints DRAFT and is not a final tax invoice.</strong> That gate is structural: it is the only thing that makes a final invoice possible, and nothing in the tool works round it.</p>
+      <p>Every rate lives in exactly one file — <code>internal/jewel/params.go</code> — and that file is the whole of what this tool believes about tax.</p>
+    </div>
+
+    <h2>The invoice layout is this tool's own</h2>
+
+    <div class="note">
+      <p><strong>The field order, the headings and the way the derivation is set out are THIS TOOL'S OWN WORKING LAYOUT.</strong> It is not a prescribed form, it is not a published format, and nobody has approved it. We could not source a prescribed field layout for a jewellery tax invoice that we could reproduce with confidence, so rather than invent one and let the page imply it was official, the layout is disclosed as ours — on the face of every printed bill, in the interface, in the README and here.</p>
+      <p>Before you hand one to a customer or put it in front of an auditor, check it against the particulars your own rules require on a tax invoice and against what your accountant tells you. The layout lives in exactly one file, <code>internal/jewel/layout.go</code>, and changing it means changing that file and nothing else.</p>
+    </div>
+
+    <h2>What is named, and what is not</h2>
+
+    <table class="breakdown">
+      <thead><tr><th>Thing</th><th>What this tool does with it</th></tr></thead>
+      <tbody>
+        <tr><td><strong>BIS Hallmarking and the HUID</strong></td><td>Named as real. The HUID is recorded as printed and shape-checked at six alphanumeric characters. Not verified, not generated, and no view taken on which pieces require hallmarking.</td></tr>
+        <tr><td><strong>Your BIS registration number</strong></td><td>Recorded as you type it and printed on the bill, labelled as recorded and not verified.</td></tr>
+        <tr><td><strong>GST</strong></td><td>Named as real. <strong>No rate shipped.</strong> Three rates you enter and confirm; an unconfirmed rate makes the bill a draft.</td></tr>
+        <tr><td><strong>GSTIN, yours and the customer's</strong></td><td>Recorded as typed. Not validated and not looked up — there is nothing to look it up against offline.</td></tr>
+        <tr><td><strong>Purity / fineness</strong></td><td>Yours. Seeded grades are the carat arithmetic (carat ÷ 24) and nothing else; none ships confirmed, and an unconfirmed grade makes the bill a draft.</td></tr>
+        <tr><td><strong>The invoice number series</strong></td><td>This tool's own: <code>INV-&lt;year&gt;-&lt;nnnn&gt;</code> and <code>CRN-&lt;year&gt;-&lt;nnnn&gt;</code>, sequential, never reused. Not a prescribed series.</td></tr>
+        <tr><td><strong>Making charges, wastage, hallmarking charges</strong></td><td>Entirely yours. This tool ships no figure for any of them and asserts nothing about whether any may be charged.</td></tr>
+        <tr><td><strong>Fees, penalties, exemptions, thresholds</strong></td><td><strong>None anywhere in this tool.</strong> Not one.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Install and run</h2>
+
+    <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
+
+<pre># build it once, then run the binary anywhere
+go build -o jewellery-stock-huid-making-charge .
+./jewellery-stock-huid-making-charge
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./jewellery-stock-huid-making-charge -addr 127.0.0.1:8631 -data ~/shop-book.json</pre>
+
+    <p>Then open <code>http://127.0.0.1:8631/</code>. Run the tests with <code>go test ./...</code>.</p>
+
+    <p>Start under <strong>Shop, purity &amp; GST</strong>: enter the shop's details, confirm the purity grades you actually bill at, and enter and tick your GST rates. Then enter the day's rate, add your stock, and bill.</p>
+
+    <h2>Where your data is, and who can read it</h2>
+
+    <div class="note">
+      <p>In <strong>one JSON file</strong> on your own machine, at the path given by <code>-data</code> and shown in the interface. It holds your whole stock, what you paid for it, your customers' names and places, and every bill you have issued.</p>
+      <p>It is written with <strong>owner-only permissions (0600)</strong>, so the account that runs the tool is the only account that can read it — plus anyone with administrator rights on that machine, and anyone who can read your backups. Nobody else, and no server. The tool binds to the loopback address, the interface is embedded in the binary, and it makes <strong>no outbound network call of any kind</strong>: no account, no telemetry, no analytics, no update check, no third-party script or font, no metal-rate feed. Back it up by copying that one file, and treat that copy as the customer list it is.</p>
+      <p>A data file that will not parse <em>stops</em> the tool rather than starting over from empty — a working-looking tool with no history is a worse outcome than an error message.</p>
+    </div>
+
+    <h2>Scope and accuracy</h2>
+
+    <details class="assumptions">
+      <summary>What this tool does not do, and where it stopped short</summary>
+      <p><strong>It does not fetch the metal rate and never will.</strong> The entry this tool was built from says "pull the day's metal rate"; pulling it from anywhere would mean an outbound call, which this tool does not make. The owner enters it. That is the design, not a limitation to be fixed later.</p>
+      <p><strong>It states no GST rate.</strong> See above. Nought and unconfirmed is a refusal to guess, not an assertion.</p>
+      <p><strong>It takes no view on hallmarking obligations.</strong> Which pieces require hallmarking, which are exempt, what a mark means, what any of it costs, and what happens if you get it wrong — none of that is in this tool, in any form. It records a code and shape-checks it.</p>
+      <p><strong>It verifies nothing against anybody.</strong> Not the HUID, not your GSTIN, not the customer's. Everything typed in is recorded as typed and labelled as recorded.</p>
+      <p><strong>The invoice layout is ours.</strong> See above.</p>
+      <p><strong>It is not an accounting system.</strong> There is no ledger, no stock-in/purchase flow beyond what you paid per piece, no old-gold exchange, no part payment and no customer account. It bills, it keeps the bills, and it values the stock.</p>
+      <p><strong>Making per gram is charged on the same weight the metal is.</strong> Where wastage is charged, that is net plus wastage, and every line says so in words. If your shop charges making on the net weight instead, set the wastage to nought and add the wastage yourself, or change the one function in <code>internal/jewel/price.go</code> that decides it.</p>
+      <p><strong>It knows only what you typed in.</strong> A piece you did not add cannot appear, and a weight typed wrongly stays wrong.</p>
+    </details>
+
+    <div class="note">
+      <p>This is a billing and stock aid. It is not legal or tax advice, it is not a filing service, it submits nothing on your behalf, and it is connected to no government system. Confirm every rate and every requirement with your own accountant and with the authority concerned before you rely on anything here.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

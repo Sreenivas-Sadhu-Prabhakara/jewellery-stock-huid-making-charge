@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Jewellery Stock, HUID &amp; Making-Charge Biller · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Jewellery Biller <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your book is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Retail · gold and silver · India</p>
+    <h1>Stock by weight and purity, HUID recorded, bills that show their working</h1>
+    <p class="lede">You type in the day's metal rate. Every bill is priced from the rate as it stood at the moment of billing, frozen onto the document, and shows the customer exactly how each figure was reached — gross weight, stones off, net, purity, rate, making charge, each tax.</p>
+    <div class="who">
+      <span class="pill">Small gold and silver jewellers billing by weight</span>
+      <span class="pill reg">BIS Hallmarking (HUID) recorded · GST rates are yours to enter</span>
+      <span class="pill">Runs on your machine · nothing is fetched</span>
+    </div>
+  </section>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+  <div id="load-notes"></div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="bill" aria-pressed="true">Make a bill</button>
+    <button type="button" data-tab="stock" aria-pressed="false">Stock</button>
+    <button type="button" data-tab="rate" aria-pressed="false">Today's rate</button>
+    <button type="button" data-tab="valuation" aria-pressed="false">Stock valuation</button>
+    <button type="button" data-tab="huid" aria-pressed="false">HUID board</button>
+    <button type="button" data-tab="documents" aria-pressed="false">Bills issued</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Shop, purity &amp; GST</button>
+  </nav>
+
+  <!-- ───────── make a bill ───────── -->
+  <section class="card panel" id="panel-bill">
+    <h2>Make a bill</h2>
+    <p class="hint">Pick the pieces, set the making charge and the wastage for this bill, then price it. Nothing is recorded until you issue it.</p>
+
+    <div class="row2">
+      <div class="field">
+        <label for="bill-date">Bill date <span class="hint">the date on the face of the bill</span></label>
+        <div class="inp"><input type="date" id="bill-date"></div>
+      </div>
+      <div class="field">
+        <label for="bill-name">Customer name</label>
+        <div class="inp"><input type="text" id="bill-name" autocomplete="off" placeholder="as they give it"></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="bill-place">Customer place</label>
+        <div class="inp"><input type="text" id="bill-place" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="bill-gstin">Customer GSTIN <span class="hint">recorded as typed, not verified</span></label>
+        <div class="inp"><input type="text" id="bill-gstin" autocomplete="off"></div>
+      </div>
+    </div>
+
+    <h3 class="sub">Pieces on this bill</h3>
+    <div id="bill-lines"></div>
+    <div class="addline">
+      <div class="field">
+        <label for="bill-add">Add a piece from stock</label>
+        <select id="bill-add"></select>
+      </div>
+      <button class="btn ghost" type="button" id="bill-add-go">Add to the bill</button>
+    </div>
+
+    <div class="field">
+      <label for="bill-note">Note on the bill</label>
+      <div class="inp"><input type="text" id="bill-note" autocomplete="off"></div>
+    </div>
+
+    <div class="btnrow">
+      <button class="btn ghost" type="button" id="bill-quote">Price it (records nothing)</button>
+      <button class="btn primary" type="button" id="bill-issue">Issue the bill</button>
+    </div>
+
+    <div id="bill-result"></div>
+  </section>
+
+  <!-- ───────── stock ───────── -->
+  <section class="card panel" id="panel-stock" hidden>
+    <h2>Stock</h2>
+    <div class="tablewrap">
+      <table class="breakdown" id="stock-table">
+        <thead>
+          <tr>
+            <th>Tag</th><th>Piece</th><th>Purity</th>
+            <th class="num">Gross g</th><th class="num">Less g</th><th class="num">Net g</th>
+            <th>HUID</th><th class="num">Making</th><th class="num">Wastage</th><th>State</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="stock-empty" hidden>No pieces yet. Add one below.</p>
+    <p class="note" id="huid-note-stock"></p>
+
+    <h3 class="sub">Add or change a piece</h3>
+    <p class="hint">A piece a bill has already been issued for cannot be changed — issue a correction to that bill instead.</p>
+    <div class="row3">
+      <div class="field">
+        <label for="p-tag">Tag <span class="hint">your own tag number</span></label>
+        <div class="inp"><input type="text" id="p-tag" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="p-desc">Description</label>
+        <div class="inp"><input type="text" id="p-desc" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="p-purity">Purity</label>
+        <select id="p-purity"></select>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="p-gross">Gross weight <span class="hint">grams, stones included</span></label>
+        <div class="inp has-suf"><input type="text" id="p-gross" inputmode="decimal" placeholder="12.500"><span class="suf">g</span></div>
+      </div>
+      <div class="field">
+        <label for="p-stone-w">Deduction <span class="hint">stones, beads, thread, lac</span></label>
+        <div class="inp has-suf"><input type="text" id="p-stone-w" inputmode="decimal" placeholder="2.300"><span class="suf">g</span></div>
+      </div>
+      <div class="field">
+        <label for="p-stone-note">What the deduction is</label>
+        <div class="inp"><input type="text" id="p-stone-note" autocomplete="off" placeholder="kundan stones"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="p-stone-v">Stone value <span class="hint">charged separately, not from a metal rate</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="p-stone-v" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <div class="field">
+        <label for="p-huid">HUID <span class="hint">six characters, as printed on the piece</span></label>
+        <div class="inp"><input type="text" id="p-huid" autocomplete="off" maxlength="12" placeholder="leave blank if not recorded"></div>
+      </div>
+      <div class="field">
+        <label for="p-cost">What you paid <span class="hint">used only by the cost basis</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="p-cost" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="p-making-basis">Default making basis</label>
+        <select id="p-making-basis">
+          <option value="none">No making charge</option>
+          <option value="per-gram">Per gram of charged weight</option>
+          <option value="flat">Flat for the piece</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="p-making-amt">Making charge</label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="p-making-amt" inputmode="decimal" placeholder="0.00"></div>
+      </div>
+      <div class="field">
+        <label for="p-wastage">Default wastage <span class="hint">per cent of net weight</span></label>
+        <div class="inp has-suf"><input type="text" id="p-wastage" inputmode="decimal" placeholder="0"><span class="suf">%</span></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="p-acquired">Date it came in <span class="hint">the date you assert</span></label>
+        <div class="inp"><input type="date" id="p-acquired"></div>
+      </div>
+      <div class="field">
+        <label for="p-location">Where it is kept</label>
+        <div class="inp"><input type="text" id="p-location" autocomplete="off" placeholder="case 2, tray A"></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="p-save">Save the piece</button>
+      <button class="btn ghost" type="button" id="p-clear">Clear the form</button>
+    </div>
+  </section>
+
+  <!-- ───────── rate ───────── -->
+  <section class="card panel" id="panel-rate" hidden>
+    <h2>The day's metal rate</h2>
+    <div class="note">
+      <strong>This tool does not fetch the rate and never will.</strong> It makes no outbound network call of any kind — there is no bullion feed in it. You read the rate off your association's board, your supplier's message or the paper, and you type it in here. Whatever rate stands when a bill is issued is stamped onto that bill and a later change cannot reach back into it.
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="r-metal">Metal</label>
+        <select id="r-metal"></select>
+      </div>
+      <div class="field">
+        <label for="r-rate">Rate per gram of <strong>fine</strong> metal <span class="hint">the 999 figure, not the 22K figure</span></label>
+        <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="r-rate" inputmode="decimal" placeholder="7500.00"></div>
+      </div>
+      <div class="field">
+        <label for="r-date">The day it is for</label>
+        <div class="inp"><input type="date" id="r-date"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="r-source">Where you got it</label>
+      <div class="inp"><input type="text" id="r-source" autocomplete="off" placeholder="association board, supplier, newspaper"></div>
+    </div>
+    <div id="rate-check"></div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="r-save">Record this rate</button>
+    </div>
+
+    <h3 class="sub">Rate in force now</h3>
+    <div id="rate-current"></div>
+
+    <h3 class="sub">Rate history</h3>
+    <div class="tablewrap">
+      <table class="breakdown" id="rate-table">
+        <thead><tr><th>Metal</th><th>For the day</th><th class="num">Per gram fine</th><th>Source</th><th>Recorded at</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ───────── valuation ───────── -->
+  <section class="card panel" id="panel-valuation" hidden>
+    <h2>Stock valuation</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="v-basis">Basis <span class="hint">chosen once, shown on every valuation, never mixed</span></label>
+        <select id="v-basis">
+          <option value="metal-rate">The metal rate in force on the day</option>
+          <option value="cost">What the shop paid</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="v-date">As at</label>
+        <div class="inp"><input type="date" id="v-date"></div>
+      </div>
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="v-run">Value the stock</button></div>
+    <div id="valuation-result"></div>
+  </section>
+
+  <!-- ───────── HUID board ───────── -->
+  <section class="card panel" id="panel-huid" hidden>
+    <h2>What this register records about HUIDs</h2>
+    <p class="note" id="huid-note-board"></p>
+    <div id="huid-board"></div>
+  </section>
+
+  <!-- ───────── documents ───────── -->
+  <section class="card panel" id="panel-documents" hidden>
+    <h2>Bills issued</h2>
+    <p class="hint">Append-only. Nothing here can be edited or deleted. A mistake is put right by issuing a correction, which names the bill it supersedes; both stay on the register and both print.</p>
+    <div class="tablewrap">
+      <table class="breakdown" id="doc-table">
+        <thead><tr><th>Number</th><th>Issued on</th><th>Customer</th><th>Status</th><th class="num">Total ₹</th><th>Superseded by</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="doc-empty" hidden>No bills issued yet.</p>
+
+    <h3 class="sub">The day's takings</h3>
+    <p class="hint">Replayed from the documents every time it is asked for. There is no stored running total in this tool.</p>
+    <div class="row2">
+      <div class="field">
+        <label for="d-day">Day</label>
+        <div class="inp"><input type="date" id="d-day"></div>
+      </div>
+      <div class="field"><label>&nbsp;</label><button class="btn ghost" type="button" id="d-run">Show the day</button></div>
+    </div>
+    <div id="day-result"></div>
+
+    <div id="doc-view"></div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Shop, purity and GST</h2>
+
+    <h3 class="sub">Your shop, as it prints on the bill</h3>
+    <div class="row2">
+      <div class="field">
+        <label for="s-name">Shop name</label>
+        <div class="inp"><input type="text" id="s-name" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="s-place">Address</label>
+        <div class="inp"><input type="text" id="s-place" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="s-phone">Phone</label>
+        <div class="inp"><input type="text" id="s-phone" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="s-gstin">GSTIN <span class="hint">recorded as typed, not verified</span></label>
+        <div class="inp"><input type="text" id="s-gstin" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="s-bis">BIS registration <span class="hint">as printed on your certificate; recorded only</span></label>
+        <div class="inp"><input type="text" id="s-bis" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="s-save">Save the shop details</button></div>
+
+    <h3 class="sub">GST rates — <span class="unver">this tool ships none</span></h3>
+    <div class="note">
+      <p><strong>Every rate below starts at nought and unconfirmed, and that is not a claim that the rate is nought — it is a refusal to guess.</strong> GST on jewellery is not one rate: there is the metal, there is the question of whether a making charge is part of a composite supply or separate job work, and there is whatever the hallmarking charge you recover is. Those answers depend on notifications and on facts only you know.</p>
+      <p><strong>Check current rules</strong> with your accountant or against the notification that applies to you, enter each rate, and tick it. <strong>Until every rate a bill uses is ticked, that bill prints DRAFT and is not a final tax invoice.</strong> That is deliberate and it is the only gate.</p>
+    </div>
+    <div id="tax-rates"></div>
+    <div class="btnrow"><button class="btn primary" type="button" id="t-save">Save the GST rates</button></div>
+
+    <h3 class="sub">Purity grades you bill at</h3>
+    <p class="hint">The fineness is yours. The grades shipped with this tool are nothing but the carat arithmetic — a carat is one twenty-fourth, so 22 carat is 22÷24 of a thousand, 916.67, rounded down to 916 as the trade quotes it. Confirm each against the mark on your own stock; an unconfirmed grade still bills, but the bill stays a draft.</p>
+    <div class="tablewrap">
+      <table class="breakdown" id="purity-table">
+        <thead><tr><th>Code</th><th>Label</th><th>Metal</th><th class="num">Fineness /1000</th><th>Where the figure came from</th><th>Confirmed</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="g-code">Code</label>
+        <div class="inp"><input type="text" id="g-code" autocomplete="off" placeholder="22K"></div>
+      </div>
+      <div class="field">
+        <label for="g-label">Label on the bill</label>
+        <div class="inp"><input type="text" id="g-label" autocomplete="off" placeholder="22 carat gold"></div>
+      </div>
+      <div class="field">
+        <label for="g-metal">Metal</label>
+        <select id="g-metal">
+          <option value="gold">Gold</option>
+          <option value="silver">Silver</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="g-fineness">Fineness, parts per thousand</label>
+        <div class="inp"><input type="number" id="g-fineness" min="1" max="1000" step="1" placeholder="916"></div>
+      </div>
+      <div class="field">
+        <label for="g-basis">Where your figure came from</label>
+        <div class="inp"><input type="text" id="g-basis" autocomplete="off" placeholder="the mark on our own stock"></div>
+      </div>
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="g-save">Save the grade</button></div>
+
+    <h3 class="sub">Where your data is</h3>
+    <p class="hint">One JSON file, written with owner-only permissions, at <code id="data-file-2"></code>. It holds your stock and your customers' names. It never leaves this machine. Back it up by copying that one file.</p>
+    <p class="note" id="layout-notice"></p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

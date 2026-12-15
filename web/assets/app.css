@@ -1,0 +1,100 @@
+/* Jewellery Stock, HUID & Making-Charge Biller — the few components the shared
+   kit does not carry: the bill-line editor, the derivation block, the HUID
+   state chips and the draft banner. Everything is built from the kit's own
+   tokens so light and dark both work without a second set of colours. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 6px; font-size: .98rem; }
+.panel p.hint { font-size: .85rem; color: var(--ink-3); max-width: 76ch; margin: 0 0 12px; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.empty { font-size: .9rem; color: var(--ink-3); }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.tablewrap { overflow-x: auto; }
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+
+/* the words that must never be mistaken for a verdict */
+.unver { color: var(--warn); font-weight: 700; }
+
+/* HUID state chips — three states, and the absent one is not a failure colour,
+   because "not recorded" is not a finding. */
+.chip { font-family: var(--mono); font-size: .72rem; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+.chip.rec { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); color: var(--ok); }
+.chip.none { border-color: var(--line-2); color: var(--ink-3); }
+.chip.bad { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); color: var(--bad); font-weight: 700; }
+.chip.sold { border-color: color-mix(in srgb, var(--tool) 40%, var(--line)); color: var(--tool-text); }
+
+/* the bill-line editor */
+.lineset { display: grid; gap: 12px; margin: 10px 0 18px; }
+.lineset .ln { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 12px 14px; }
+.lineset .ln .top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.lineset .ln .top strong { font-size: .95rem; }
+.lineset .ln .top .w { font-family: var(--mono); font-size: .8rem; color: var(--ink-3); }
+.lineset .ln .top .sp { margin-left: auto; }
+.lineset .ln .drop { font: inherit; font-size: .8rem; cursor: pointer; border: 1px solid var(--line-2);
+  background: var(--surface); color: var(--ink-2); border-radius: 7px; padding: 4px 9px; }
+.lineset .ln .drop:hover { color: var(--bad); border-color: var(--bad); }
+.lineset .ln .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.lineset .ln .field { margin: 0; }
+.addline { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+.addline .field { margin: 0; }
+
+/* the derivation, shown line by line the way a customer checks it */
+.deriv { margin: 10px 0 0; padding: 10px 12px; border-left: 3px solid var(--tool);
+  background: var(--surface-2); border-radius: 0 8px 8px 0; }
+.deriv h4 { margin: 0 0 6px; font-size: .82rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.deriv ol { margin: 0; padding-left: 20px; }
+.deriv li { font-family: var(--mono); font-size: .8rem; color: var(--ink-2); margin: 3px 0; }
+
+/* draft banner — structurally blocking, so it looks it */
+.draftbox { border: 2px solid var(--warn); border-radius: var(--radius); padding: 14px 16px; margin: 14px 0;
+  background: color-mix(in srgb, var(--warn) 9%, var(--surface)); }
+.draftbox h3 { margin: 0 0 6px; font-size: 1rem; color: var(--warn); }
+.draftbox ul { margin: 6px 0 0; padding-left: 20px; }
+.draftbox li { font-size: .88rem; color: var(--ink-2); }
+.finalbox { border: 1px solid color-mix(in srgb, var(--ok) 40%, var(--line)); border-radius: var(--radius);
+  padding: 12px 16px; margin: 14px 0; background: color-mix(in srgb, var(--ok) 7%, var(--surface)); }
+.finalbox strong { color: var(--ok); }
+
+/* totals strip */
+.totals { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+.totals .c { flex: 1 1 130px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2); padding: 10px 12px; }
+.totals .c .n { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.totals .c .l { font-size: .7rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.totals .c.big { border-left: 3px solid var(--tool); }
+.totals .c.big .n { color: var(--tool-text); }
+
+pre.bill { overflow-x: auto; font-family: var(--mono); font-size: .76rem; line-height: 1.5;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 14px; margin: 12px 0; color: var(--ink-2); max-width: 100%; }
+
+.notvalued { border-left: 3px solid var(--bad); background: var(--surface-2); border-radius: 0 8px 8px 0;
+  padding: 10px 12px; margin: 12px 0; }
+.notvalued h4 { margin: 0 0 6px; font-size: .88rem; color: var(--bad); }
+.notvalued li { font-size: .85rem; color: var(--ink-2); }
+
+.basisline { font-size: .88rem; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line);
+  border-left: 3px solid var(--tool); border-radius: 0 8px 8px 0; padding: 10px 12px; margin: 12px 0; }
+
+.taxrow { display: grid; grid-template-columns: 1fr 110px 1fr 110px; gap: 10px; align-items: end;
+  padding: 10px 0; border-bottom: 1px solid var(--line); }
+.taxrow .lbl { font-size: .88rem; font-weight: 600; color: var(--ink-2); }
+.taxrow .field { margin: 0; }
+.taxrow label.tick { display: flex; align-items: center; gap: 7px; font-size: .85rem; color: var(--ink-2); }
+
+/* The data-file path in the top bar is a whole absolute path and will push the
+   bar wider than a phone. Clip it there; it is shown in full under settings. */
+#data-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+
+@media (max-width: 760px) {
+  .row3, .lineset .ln .grid, .taxrow { grid-template-columns: 1fr; }
+  .addline { grid-template-columns: 1fr; }
+  #data-file { display: none; }
+}
