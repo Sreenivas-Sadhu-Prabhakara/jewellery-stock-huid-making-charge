@@ -101,7 +101,7 @@
   <!-- ───────── stock ───────── -->
   <section class="card panel" id="panel-stock" hidden>
     <h2>Stock</h2>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="stock-table">
         <thead>
           <tr>
@@ -227,7 +227,7 @@
     <div id="rate-current"></div>
 
     <h3 class="sub">Rate history</h3>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="rate-table">
         <thead><tr><th>Metal</th><th>For the day</th><th class="num">Per gram fine</th><th>Source</th><th>Recorded at</th></tr></thead>
         <tbody></tbody>
@@ -266,7 +266,7 @@
   <section class="card panel" id="panel-documents" hidden>
     <h2>Bills issued</h2>
     <p class="hint">Append-only. Nothing here can be edited or deleted. A mistake is put right by issuing a correction, which names the bill it supersedes; both stay on the register and both print.</p>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="doc-table">
         <thead><tr><th>Number</th><th>Issued on</th><th>Customer</th><th>Status</th><th class="num">Total ₹</th><th>Superseded by</th><th></th></tr></thead>
         <tbody></tbody>
@@ -329,7 +329,7 @@
 
     <h3 class="sub">Purity grades you bill at</h3>
     <p class="hint">The fineness is yours. The grades shipped with this tool are nothing but the carat arithmetic — a carat is one twenty-fourth, so 22 carat is 22÷24 of a thousand, 916.67, rounded down to 916 as the trade quotes it. Confirm each against the mark on your own stock; an unconfirmed grade still bills, but the bill stays a draft.</p>
-    <div class="tablewrap">
+    <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="purity-table">
         <thead><tr><th>Code</th><th>Label</th><th>Metal</th><th class="num">Fineness /1000</th><th>Where the figure came from</th><th>Confirmed</th><th></th></tr></thead>
         <tbody></tbody>

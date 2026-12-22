@@ -53,7 +53,7 @@
 
     <p>A plain 22-carat bangle with kundan stones, on a day the shop entered a fine-gold rate of ₹7,500.00 a gram. This is the tool's own printed output, not an illustration:</p>
 
-<pre>1. Plain bangle   [tag B-101]
+<pre tabindex="0">1. Plain bangle   [tag B-101]
    HUID: AB1234  (recorded as printed on the piece; not verified by this tool)
    Purity: 22 carat gold · 916/1000 fine
    Weight: gross 12.500 g   less 2.300 g (kundan stones)   net 10.200 g
@@ -75,7 +75,7 @@
 
     <p>A gold bill is the one place a rounding error cannot hide. So there is no floating-point number anywhere in this tool's money path. Weights are whole <strong>milligrams</strong> — a jewellery scale reads 10.235 g, which is exactly 10,235 mg, so nothing is lost. Rates and amounts are whole <strong>paise</strong>. Purity is a <strong>fineness in parts per thousand</strong>. A value is one integer multiplication and <em>one</em> division:</p>
 
-<pre>metal value = rate per gram of fine metal × weight in mg × fineness
+<pre tabindex="0">metal value = rate per gram of fine metal × weight in mg × fineness
               ÷ (1000 mg/g × 1000 per mille)</pre>
 
     <p>rounded <strong>half away from zero to the nearest paisa</strong>, once per amount, never to a running total — so the lines on a bill add up to its total exactly, with no crumb left over to absorb. The rounding mode is printed on every bill. Typing "0.07" into this tool gives you seven paise, which is something a float cannot promise.</p>
@@ -160,7 +160,7 @@
 
     <p>One binary, nothing outside the Go standard library. With Go 1.25 or later:</p>
 
-<pre># build it once, then run the binary anywhere
+<pre tabindex="0"># build it once, then run the binary anywhere
 go build -o jewellery-stock-huid-making-charge .
 ./jewellery-stock-huid-making-charge
 
