@@ -5,16 +5,16 @@ import (
 	"testing"
 )
 
-// The seeded grades are nothing but the carat arithmetic, and the test says so
-// in the same arithmetic.
-func TestSeededGradesAreTheCaratArithmeticAndNothingElse(t *testing.T) {
+// The seeded gold grades are the BIS grades (IS 1417, BIS hallmarking FAQ).
+func TestSeededGoldGradesAreTheBISGrades(t *testing.T) {
 	want := map[string]int32{
-		"24K": 1000, // 24/24
-		"22K": 916,  // 22/24 = 916.67, rounded down as the trade quotes it
-		"20K": 833,  // 20/24
-		"18K": 750,  // 18/24
-		"14K": 583,  // 14/24 = 583.33
-		"9K":  375,  // 9/24
+		"24K": 995, // not 1000
+		"23K": 958, // was missing from the old seed
+		"22K": 916,
+		"20K": 833,
+		"18K": 750,
+		"14K": 585, // not 583 (14 ÷ 24)
+		"9K":  375, // voluntary grade
 	}
 	book := PurityBook{Grades: SeedPurities()}
 	for code, fineness := range want {
@@ -23,7 +23,7 @@ func TestSeededGradesAreTheCaratArithmeticAndNothingElse(t *testing.T) {
 			t.Fatalf("%s is missing from the seed list", code)
 		}
 		if grade.FinenessPerMille != fineness {
-			t.Errorf("%s fineness = %d, want %d (%s ÷ 24 × 1000)", code, grade.FinenessPerMille, fineness, code)
+			t.Errorf("%s fineness = %d, want %d", code, grade.FinenessPerMille, fineness)
 		}
 		if grade.Confirmed {
 			t.Errorf("%s ships confirmed; nothing this tool seeded may ship confirmed", code)
@@ -31,22 +31,76 @@ func TestSeededGradesAreTheCaratArithmeticAndNothingElse(t *testing.T) {
 		if !strings.Contains(grade.Basis, "confirm") {
 			t.Errorf("%s must carry a basis telling the owner to confirm it: %q", code, grade.Basis)
 		}
+		if code != "9K" && !strings.Contains(grade.Basis, BISGradeSource) {
+			t.Errorf("%s must name its source: %q", code, grade.Basis)
+		}
 	}
 	if _, ok := book.Find("925"); !ok {
 		t.Error("sterling silver should be in the seed list")
 	}
 }
 
-func TestNoSeededGradeAssertsAnythingAboutHallmarking(t *testing.T) {
-	// The seed list is a price list, not a compliance list. Nothing in it may
-	// say which grades may be hallmarked or sold.
+func TestNoSeededGradeSaysWhatMayBeSold(t *testing.T) {
+	// The seed list names where a fineness comes from. It does not say which
+	// grades may be sold or are exempt.
 	for _, g := range SeedPurities() {
 		text := strings.ToLower(g.Basis + " " + g.Label)
-		for _, forbidden := range []string{"hallmark", "bis", "permitted", "mandatory", "exempt"} {
+		for _, forbidden := range []string{"permitted", "mandatory", "exempt"} {
 			if strings.Contains(text, forbidden) {
-				t.Errorf("grade %s says %q, which is regulation this tool cannot state: %q", g.Code, forbidden, text)
+				t.Errorf("grade %s says %q: %q", g.Code, forbidden, text)
 			}
 		}
+	}
+}
+
+// A file saved from the old carat ÷ 24 seed is named, not silently changed.
+func TestSeedUpdatesNameTheOldSeedFiguresAndNothingElse(t *testing.T) {
+	old := func(code string, f int32) Purity {
+		return Purity{Code: code, Label: code + " ours", Metal: Gold, FinenessPerMille: f, Basis: legacySeedBasis}
+	}
+	book := PurityBook{Grades: []Purity{
+		old("24K", 1000), old("22K", 916), old("14K", 583), old("9K", 375),
+		{Code: "18K", Metal: Gold, FinenessPerMille: 752, Basis: "our assay"}, // the owner's own edit
+	}}
+	ups := book.SeedUpdates()
+	got := map[string]int32{}
+	for _, u := range ups {
+		got[u.Code] = u.SavedFineness
+		if u.Message == "" {
+			t.Errorf("%s has no message", u.Code)
+		}
+	}
+	if len(got) != 3 || got["24K"] != 1000 || got["14K"] != 583 {
+		t.Fatalf("updates = %+v, want 24K, 14K and the missing 23K", ups)
+	}
+	if _, ok := got["23K"]; !ok {
+		t.Error("23K should be offered")
+	}
+	if len(book.Grades) != 5 {
+		t.Error("naming the updates must not change the book")
+	}
+
+	book.ApplySeedUpdates()
+	for code, want := range map[string]int32{"24K": 995, "23K": 958, "22K": 916, "14K": 585, "9K": 375, "18K": 752} {
+		if g, ok := book.Find(code); !ok || g.FinenessPerMille != want {
+			t.Errorf("%s after update = %+v, want %d", code, g, want)
+		}
+	}
+	if g, _ := book.Find("14K"); g.Label != "14K ours" {
+		t.Errorf("the owner's label should stay: %q", g.Label)
+	}
+	if ups := book.SeedUpdates(); len(ups) != 0 {
+		t.Errorf("after taking them nothing is left to offer: %+v", ups)
+	}
+	// A deleted 23K is not offered again.
+	book.Remove("23K")
+	if ups := book.SeedUpdates(); len(ups) != 0 {
+		t.Errorf("a book no longer on the old seed is the owner's: %+v", ups)
+	}
+	// A fresh book from today's seed has nothing to update.
+	fresh := PurityBook{Grades: SeedPurities()}
+	if ups := fresh.SeedUpdates(); len(ups) != 0 {
+		t.Errorf("fresh seed: %+v", ups)
 	}
 }
 
@@ -181,9 +235,25 @@ func TestUnconfirmedReportsOnlyTheRatesABillActuallyUses(t *testing.T) {
 	if got := rates.Unconfirmed(true, true); len(got) != 3 {
 		t.Errorf("a bill with both needs three: %v", got)
 	}
-	all := confirmedTaxes(300, 500, 1800)
+	all := confirmedTaxes(300, 300, 1800)
 	if got := all.Unconfirmed(true, true); len(got) != 0 {
 		t.Errorf("with everything confirmed nothing should be reported: %v", got)
+	}
+}
+
+func TestMakingRateThatDiffersFromTheGoodsRateIsNamed(t *testing.T) {
+	if w := DefaultTaxRates().MakingMismatch(); w != "" {
+		t.Errorf("nothing entered, nothing to warn about: %q", w)
+	}
+	if w := confirmedTaxes(300, 300, 1800).MakingMismatch(); w != "" {
+		t.Errorf("3%% on both is the rule: %q", w)
+	}
+	w := confirmedTaxes(300, 500, 1800).MakingMismatch()
+	if !strings.Contains(w, "5.00%") || !strings.Contains(w, "3.00%") || !strings.Contains(w, "job work") {
+		t.Errorf("5%% on making for an own sale should be named with the rule: %q", w)
+	}
+	if !strings.Contains(JewellerySaleGSTSource, "gstcouncil.gov.in") {
+		t.Error("the rule must carry its source")
 	}
 }
 

@@ -321,14 +321,17 @@
 
     <h3 class="sub">GST rates — <span class="unver">this tool ships none</span></h3>
     <div class="note">
-      <p><strong>Every rate below starts at nought and unconfirmed, and that is not a claim that the rate is nought — it is a refusal to guess.</strong> GST on jewellery is not one rate: there is the metal, there is the question of whether a making charge is part of a composite supply or separate job work, and there is whatever the hallmarking charge you recover is. Those answers depend on notifications and on facts only you know.</p>
+      <p><strong>Every rate below starts at nought and unconfirmed, and that is not a claim that the rate is nought — it is a refusal to guess.</strong> Which rate applies to you on a given day, and what a hallmarking charge you recover is, depend on notifications and on facts only you know.</p>
+      <p><strong>The making charge:</strong> <span id="making-gst-rule"></span> <span class="hint" id="making-gst-source"></span></p>
       <p><strong>Check current rules</strong> with your accountant or against the notification that applies to you, enter each rate, and tick it. <strong>Until every rate a bill uses is ticked, that bill prints DRAFT and is not a final tax invoice.</strong> That is deliberate and it is the only gate.</p>
     </div>
+    <div id="making-gst-warning"></div>
     <div id="tax-rates"></div>
     <div class="btnrow"><button class="btn primary" type="button" id="t-save">Save the GST rates</button></div>
 
     <h3 class="sub">Purity grades you bill at</h3>
-    <p class="hint">The fineness is yours. The grades shipped with this tool are nothing but the carat arithmetic — a carat is one twenty-fourth, so 22 carat is 22÷24 of a thousand, 916.67, rounded down to 916 as the trade quotes it. Confirm each against the mark on your own stock; an unconfirmed grade still bills, but the bill stays a draft.</p>
+    <p class="hint">The fineness is yours. The gold grades shipped with this tool are the BIS grades: 14K585, 18K750, 20K833, 22K916, 23K958 and 24K995 (BIS hallmarking FAQ, checked 22 December 2026). If your 24 carat stock is marked 999, add that grade. Confirm each against the mark on your own stock; an unconfirmed grade still bills, but the bill stays a draft.</p>
+    <div id="seed-updates"></div>
     <div tabindex="0" class="tablewrap">
       <table class="breakdown" id="purity-table">
         <thead><tr><th>Code</th><th>Label</th><th>Metal</th><th class="num">Fineness /1000</th><th>Where the figure came from</th><th>Confirmed</th><th></th></tr></thead>

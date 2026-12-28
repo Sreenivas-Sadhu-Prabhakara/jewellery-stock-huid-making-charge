@@ -238,8 +238,8 @@ func TestAWholeLineAddsUpExactly(t *testing.T) {
 
 	line, err := priceLine(piece, purity22K(), rateToday(),
 		Making{Basis: MakingPerGram, PerGramPaise: 50000}, 0,
-		4500, // Rs 45.00 hallmarking charge
-		confirmedTaxes(300, 500, 1800))
+		4500, // Rs 45.00 hallmarking charge; its 18% below is an arbitrary test figure, not a rate this tool asserts
+		confirmedTaxes(300, 300, 1800))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,10 +251,10 @@ func TestAWholeLineAddsUpExactly(t *testing.T) {
 		"making":      510000,  // 50000 x 10200 / 1000
 		"hallmark":    4500,
 		"goodsGST":    216222, // 7207400 x 300 / 10000
-		"makingGST":   25500,  // 510000 x 500 / 10000
+		"makingGST":   15300,  // 510000 x 300 / 10000: on an own sale making carries the same 3% as the goods
 		"hallmarkGST": 810,    // 4500 x 1800 / 10000
-		"totalGST":    242532,
-		"total":       7964432,
+		"totalGST":    232332,
+		"total":       7954232,
 	}
 	got := map[string]Paise{
 		"metal": line.MetalValuePaise, "stones": line.StoneValuePaise, "goods": line.GoodsValuePaise,
@@ -278,7 +278,7 @@ func TestAWholeLineAddsUpExactly(t *testing.T) {
 func TestEveryLineCarriesItsOwnDerivation(t *testing.T) {
 	piece := bangle()
 	line, err := priceLine(piece, purity22K(), rateToday(),
-		Making{Basis: MakingPerGram, PerGramPaise: 50000}, 300, 4500, confirmedTaxes(300, 500, 1800))
+		Making{Basis: MakingPerGram, PerGramPaise: 50000}, 300, 4500, confirmedTaxes(300, 300, 1800))
 	if err != nil {
 		t.Fatal(err)
 	}

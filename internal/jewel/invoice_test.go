@@ -12,7 +12,7 @@ func shopWithStock(t *testing.T) *Register {
 	t.Helper()
 	r := New()
 	r.Shop = Shop{Name: "Test Jewellers", Place: "Mysuru", GSTIN: "29ABCDE1234F1Z5"}
-	r.Taxes = confirmedTaxes(300, 500, 1800)
+	r.Taxes = confirmedTaxes(300, 300, 1800)
 	r.Purities = PurityBook{Grades: []Purity{purity22K()}}
 	if _, err := r.Rates.Put(rateToday()); err != nil {
 		t.Fatal(err)
@@ -349,7 +349,7 @@ func TestAnUnconfirmedTaxRateMakesTheBillADraft(t *testing.T) {
 	}
 
 	// Confirming all three, and only that, makes a final invoice possible.
-	r.Taxes = confirmedTaxes(300, 500, 1800)
+	r.Taxes = confirmedTaxes(300, 300, 1800)
 	final := issueOne(t, r, LineRequest{Tag: "C-202"})
 	if final.Status != StatusFinal {
 		t.Errorf("with every rate confirmed the bill should be final, got %q: %v", final.Status, final.DraftReasons)
@@ -365,7 +365,7 @@ func TestARateThatIsNotUsedDoesNotBlockTheBill(t *testing.T) {
 	r := shopWithStock(t)
 	taxes := DefaultTaxRates()
 	taxes.Metal.BasisPoints, taxes.Metal.Confirmed = 300, true
-	taxes.Making.BasisPoints, taxes.Making.Confirmed = 500, true
+	taxes.Making.BasisPoints, taxes.Making.Confirmed = 300, true
 	r.Taxes = taxes
 
 	doc := issueOne(t, r, LineRequest{Tag: "B-101"}) // no hallmarking charge
@@ -383,7 +383,7 @@ func TestAnUnconfirmedSeededFinenessMakesTheBillADraft(t *testing.T) {
 	r := shopWithStock(t)
 	r.Purities = PurityBook{Grades: []Purity{{
 		Code: "22K", Label: "22 carat gold", Metal: Gold, FinenessPerMille: 916,
-		Basis: caratBasis, // seeded, never confirmed
+		Basis: bisBasis, // seeded, never confirmed
 	}}}
 	doc := issueOne(t, r, LineRequest{Tag: "B-101"})
 	if doc.Status != StatusDraft {
@@ -392,6 +392,35 @@ func TestAnUnconfirmedSeededFinenessMakesTheBillADraft(t *testing.T) {
 	joined := strings.Join(doc.DraftReasons, " | ")
 	if !strings.Contains(joined, "fineness") {
 		t.Errorf("the reason should name the fineness: %s", joined)
+	}
+}
+
+// A shop whose file holds the old carat ÷ 24 seed takes the BIS figures with
+// one action; a bill issued at 583/1000 before that keeps 583/1000.
+func TestTakingTheBISSeedLeavesABillIssuedAtTheOldSeedUnchanged(t *testing.T) {
+	r := shopWithStock(t)
+	r.Purities = PurityBook{Grades: []Purity{
+		{Code: "14K", Label: "14 carat gold", Metal: Gold, FinenessPerMille: 583, Basis: legacySeedBasis, Confirmed: true},
+	}}
+	if _, err := r.PutPiece(Piece{Tag: "R-14", Description: "Ring", PurityCode: "14K", GrossWeightMg: 10000}); err != nil {
+		t.Fatal(err)
+	}
+	doc := issueOne(t, r, LineRequest{Tag: "R-14"})
+	before, _ := json.Marshal(r.Documents)
+
+	if changed := r.Purities.ApplySeedUpdates(); len(changed) != 2 { // 14K changed, 23K added
+		t.Fatalf("changed = %v", changed)
+	}
+	after, _ := json.Marshal(r.Documents)
+	if string(before) != string(after) {
+		t.Error("taking the BIS seed changed an issued bill")
+	}
+	if doc.Lines[0].FinenessPerMille != 583 {
+		t.Errorf("the issued line's fineness = %d, want the 583 it was billed at", doc.Lines[0].FinenessPerMille)
+	}
+	g, _ := r.Purities.Find("14K")
+	if g.FinenessPerMille != 585 || g.Confirmed {
+		t.Errorf("14K after update = %+v, want 585 and unconfirmed", g)
 	}
 }
 

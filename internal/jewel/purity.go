@@ -20,13 +20,11 @@ const (
 // Purity is one purity grade the shop sells in: the owner's own label for it
 // and the fineness they bill it at, in parts per thousand.
 //
-// THE FINENESS IS THE OWNER'S FIGURE. This tool ships a short seed list and
-// every entry in it is the plain arithmetic conversion from carat — a carat is
-// one twenty-fourth part, so 22 carat is 22/24 of a thousand, 916.67, which
-// this tool rounds down to 916 as the trade does. That arithmetic is all the
-// seed is. It is not a reading of any standard, and what your hallmarking
-// centre actually marks and what you actually bill at are yours to confirm and
-// to change here.
+// THE FINENESS IS THE OWNER'S FIGURE. This tool ships a short seed list (see
+// SeedPurities, the one place it lives): the gold grades are the BIS grades
+// named in BIS's hallmarking FAQ, and each says where it came from. What your
+// hallmarking centre actually marks on your stock and what you actually bill
+// at are yours to confirm and to change here.
 type Purity struct {
 	// Code is the short key used in the data file and on the bill: "22K",
 	// "18K", "925". It identifies the grade; renaming it makes a new grade.
@@ -48,33 +46,38 @@ type Purity struct {
 	Confirmed bool `json:"confirmed"`
 }
 
-// caratBasis is the note put against every seeded grade. It says exactly what
-// the number is and is not.
-const caratBasis = "arithmetic conversion from carat (carat ÷ 24), rounded down as the trade quotes it — confirm against the mark on your own stock before you bill at it"
+// Where the seeded gold grades come from. One place, with its date.
+const (
+	BISGradeSource  = "https://www.bis.gov.in/hallmarking-overview/hallmarking-faqs/hallmarking-faq/?lang=en"
+	BISGradeChecked = "2026-12-22"
+	bisBasis        = "BIS grade under IS 1417 (BIS hallmarking FAQ, Q4, " + BISGradeSource + ", checked " + BISGradeChecked + ") — confirm against the mark on your own stock before you bill at it"
+	nineCaratBasis  = "9 carat is a voluntary BIS grade; 375 is 9 ÷ 24 of a thousand — confirm against the mark on your own stock before you bill at it"
+	// legacySeedBasis is the note this tool put on every seeded gold grade
+	// before 29 December 2026, when the seed was carat ÷ 24. It is kept only
+	// so SeedUpdates can recognise an untouched old seed in a saved file.
+	legacySeedBasis = "arithmetic conversion from carat (carat ÷ 24), rounded down as the trade quotes it — confirm against the mark on your own stock before you bill at it"
+)
 
 // SeedPurities is the starting list, so a new register is not useless. Every
 // one of them is editable and deletable, and none of them is confirmed.
 //
-// There is deliberately no entry here that asserts anything about which grades
-// may be hallmarked, which are permitted for sale, or what a mark means. That
-// is BIS's to say and this tool does not say it.
+// Gold: 14K585, 18K750, 20K833, 22K916, 23K958, 24K995 as BIS lists them. Until
+// 29 December 2026 this list held carat ÷ 24 instead (14K 583, 24K 1000, no
+// 23K); SeedUpdates finds those in a saved file. A 24 carat 999 grade is not
+// seeded because the BIS page read did not list it: add it if your stock is
+// marked so.
 func SeedPurities() []Purity {
-	carat := func(k int32, label string) Purity {
-		return Purity{
-			Code:             fmt.Sprintf("%dK", k),
-			Label:            label,
-			Metal:            Gold,
-			FinenessPerMille: (k * 1000) / 24, // integer division: 22K → 916
-			Basis:            caratBasis,
-		}
+	gold := func(code, label string, fineness int32, basis string) Purity {
+		return Purity{Code: code, Label: label, Metal: Gold, FinenessPerMille: fineness, Basis: basis}
 	}
 	return []Purity{
-		carat(24, "24 carat gold"),
-		carat(22, "22 carat gold"),
-		carat(20, "20 carat gold"),
-		carat(18, "18 carat gold"),
-		carat(14, "14 carat gold"),
-		carat(9, "9 carat gold"),
+		gold("24K", "24 carat gold", 995, bisBasis),
+		gold("23K", "23 carat gold", 958, bisBasis),
+		gold("22K", "22 carat gold", 916, bisBasis),
+		gold("20K", "20 carat gold", 833, bisBasis),
+		gold("18K", "18 carat gold", 750, bisBasis),
+		gold("14K", "14 carat gold", 585, bisBasis),
+		gold("9K", "9 carat gold", 375, nineCaratBasis),
 		{
 			Code: "925", Label: "Sterling silver (925)", Metal: Silver,
 			FinenessPerMille: 925,
@@ -86,6 +89,80 @@ func SeedPurities() []Purity {
 			Basis:            "the shop's own stated fineness for fine silver — confirm what you bill at",
 		},
 	}
+}
+
+// SeedUpdate is one grade in a saved book that still holds this tool's old
+// carat ÷ 24 seed where the current seed says otherwise, or a current seed
+// grade that the old seed never had.
+type SeedUpdate struct {
+	Code          string `json:"code"`
+	SavedFineness int32  `json:"savedFineness"` // 0 when the grade is missing
+	SeedFineness  int32  `json:"seedFineness"`
+	Message       string `json:"message"`
+}
+
+// SeedUpdates names every grade that is still the untouched old seed and
+// whose figure is now different, plus 23K if the book came from the old seed
+// and lacks it. A grade the owner edited (its basis is no longer the old seed
+// note) is theirs and is never named. Nothing is changed here.
+func (b *PurityBook) SeedUpdates() []SeedUpdate {
+	fromOldSeed := false
+	for _, g := range b.Grades {
+		if g.Basis == legacySeedBasis {
+			fromOldSeed = true
+		}
+	}
+	if !fromOldSeed {
+		return nil
+	}
+	var out []SeedUpdate
+	for _, seed := range SeedPurities() {
+		g, ok := b.Find(seed.Code)
+		switch {
+		case !ok && seed.Code == "23K":
+			out = append(out, SeedUpdate{Code: seed.Code, SeedFineness: seed.FinenessPerMille,
+				Message: "23K958 is a BIS grade; this tool's seed left it out before 29 December 2026"})
+		case ok && g.Basis == legacySeedBasis && g.FinenessPerMille != seed.FinenessPerMille:
+			out = append(out, SeedUpdate{Code: seed.Code, SavedFineness: g.FinenessPerMille, SeedFineness: seed.FinenessPerMille,
+				Message: fmt.Sprintf("%s is saved at %d/1000, this tool's carat ÷ 24 seed from its first release (15 December 2026) to 28 December 2026; the BIS grade is %s%d",
+					seed.Code, g.FinenessPerMille, seed.Code, seed.FinenessPerMille)})
+		}
+	}
+	return out
+}
+
+// ApplySeedUpdates takes the current seed for every grade still carrying the
+// old seed note, keeping the owner's label, and adds a missing 23K. A grade
+// whose figure changes comes back unconfirmed, so the owner re-checks it. It
+// changes future bills and today's stock valuation only: issued bills carry
+// their own fineness.
+func (b *PurityBook) ApplySeedUpdates() []string {
+	if len(b.SeedUpdates()) == 0 {
+		return nil
+	}
+	var changed []string
+	for _, seed := range SeedPurities() {
+		g, ok := b.Find(seed.Code)
+		if !ok && seed.Code == "23K" {
+			b.Grades = append(b.Grades, seed)
+			changed = append(changed, seed.Code)
+			continue
+		}
+		if !ok || g.Basis != legacySeedBasis {
+			continue
+		}
+		next := seed
+		next.Label = g.Label
+		next.Confirmed = g.Confirmed && g.FinenessPerMille == seed.FinenessPerMille
+		if g.FinenessPerMille != seed.FinenessPerMille {
+			changed = append(changed, seed.Code)
+		}
+		if _, err := b.Put(next); err != nil {
+			continue // a seed always validates; nothing to lose here
+		}
+	}
+	b.sort()
+	return changed
 }
 
 // Validate checks a grade is usable for arithmetic before it is saved.

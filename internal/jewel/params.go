@@ -6,16 +6,16 @@ import "fmt"
 //
 // Nothing else anywhere in this repository states, defaults to, or hard-codes a
 // GST rate, a threshold, a fee or a penalty. If you are checking what this tool
-// believes about tax, this file is the whole of it — and what it believes is
-// deliberately nothing.
+// believes about tax, this file is the whole of it: it ships no rate, and it
+// states one rule (how the making charge is taxed) with its source.
 //
-// GST on jewellery is not one rate. There is a rate on the metal, there is a
-// question about the making charge — whether it is part of a composite supply
-// with the goods or a separate supply of job work — and there is a question
-// about what the hallmarking charge recovered from the customer is. Those are
-// live questions that have moved with notifications and with circulars, and
-// the answer also depends on things only the shop knows: whether the maker is
-// registered, whether the work is job work, where the customer is.
+// What this tool does know, and states in JewellerySaleGSTRule below with its
+// source: on a jeweller's own sale of jewellery, GST is 3% of the total
+// transaction value, making charge included whether shown separately or not.
+// The making charge is NOT a separate 5% supply; 5% is for job work, which
+// this tool does not bill. What a hallmarking charge recovered from the
+// customer is, and which rate applies to you on a given day, are still the
+// shop's (and its accountant's) to confirm.
 //
 // A guessed rate on a tax invoice is worse than no rate at all, because the
 // invoice looks finished. So this tool ships every rate at nought and
@@ -24,6 +24,17 @@ import "fmt"
 // owner (or their accountant) enters each rate from the notification that
 // applies to them and ticks it off. That tick is the only thing that makes a
 // final invoice possible.
+
+// The GST rule for the making charge, its source and its date. Shown beside
+// the rates in the interface.
+const (
+	JewellerySaleGSTRule = "On your own sale of jewellery, GST is 3% of the total transaction value, " +
+		"making charge included, whether the making charge is shown separately or not. " +
+		"5% applies only to job work: a job worker's charge for making jewellery from gold that someone else supplied."
+	JewellerySaleGSTSource = "GST Council sectoral FAQ, gems and jewellery, Question 7 and the job-work answer: " +
+		"https://gstcouncil.gov.in/sites/default/files/2024-02/sectoral-fq-gems-jewellery.pdf " +
+		"(3% with effect from 1 July 2017; still 3% after the rate changes of 22 September 2025; read 29 December 2026)"
+)
 
 // TaxRate is one user-editable rate, in basis points, with the note and the
 // confirmation that go with it.
@@ -114,6 +125,25 @@ func (t TaxRates) Normalise() TaxRates {
 	t.Metal.Source, t.Making.Source = trim(t.Metal.Source), trim(t.Making.Source)
 	t.Hallmarking.Source = trim(t.Hallmarking.Source)
 	return t
+}
+
+// MakingMismatch is a warning when the saved making-charge rate is not the
+// goods rate. On the jeweller's own sale the two are the same 3% (see
+// JewellerySaleGSTRule), so a different figure, such as the 5% an earlier
+// worked example in this tool showed, is very likely wrong. Empty when they
+// match or when the making rate has not been entered.
+func (t TaxRates) MakingMismatch() string {
+	if t.Making.BasisPoints == 0 && !t.Making.Confirmed {
+		return ""
+	}
+	if t.Making.BasisPoints == t.Metal.BasisPoints {
+		return ""
+	}
+	return fmt.Sprintf("Your saved GST on making charges is %s%% but your GST on the goods is %s%%. "+
+		"On your own sale both are part of one 3%% on the whole value; 5%% is only for job work. "+
+		"Until 29 December 2026 this tool's worked example showed 5%% on making, which was wrong. "+
+		"Bills already issued keep the rate they were issued at: ask your accountant whether any needs a correction.",
+		t.Making.Percent(), t.Metal.Percent())
 }
 
 // Validate checks all three.

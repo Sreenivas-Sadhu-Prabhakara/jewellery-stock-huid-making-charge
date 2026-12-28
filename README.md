@@ -36,11 +36,11 @@ This is the tool's own printed output:
      stones charged separately: ₹2000.00
      making ₹500.00 per gram × 10.200 g charged = ₹5100.00
      GST on goods: ₹72074.00 × 3.00% = ₹2162.22
-     GST on making: ₹5100.00 × 5.00% = ₹255.00
-     line total ₹79591.22
+     GST on making: ₹5100.00 × 3.00% = ₹153.00
+     line total ₹79489.22
 ```
 
-₹6,870.00 a gram times 10.2 grams is ₹70,074.00, and the customer can check it. **The 3.00% and 5.00% there are that shop's own figures, which that shop entered and confirmed** — this tool ships no GST rate at all.
+₹6,870.00 a gram times 10.2 grams is ₹70,074.00, and the customer can check it. **Both rates are 3.00%, which that shop entered and confirmed** — this tool ships no GST rate at all. On a jeweller's own sale, GST is 3% of the whole transaction value, making charge included (GST Council FAQ, see the rules table); before 29 December 2026 this example wrongly showed 5% on making.
 
 ### The arithmetic is in integers
 
@@ -65,6 +65,8 @@ This tool is deliberately thin on regulation. It names two real things and asser
 | --- | --- |
 | **BIS Hallmarking — the HUID** | **Records it.** The code is kept as printed on the piece and shape-checked at six alphanumeric characters. It is **not** verified against BIS or anything else, **not** generated, and there is **no check-digit algorithm** in this tool. It takes **no view on which pieces require hallmarking** — that is regulation and it is not this tool's to state. |
 | **GST on jewellery (India)** | **Named, no rate shipped.** Three separate user-editable rates — on the goods, on making charges, on a hallmarking charge — each starting at nought and **unconfirmed**, each labelled *check current rules*. Until every rate a bill uses is confirmed by you, that bill prints **DRAFT** and is not a final tax invoice. |
+| **GST on the making charge** — GST Council sectoral FAQ, gems and jewellery, Question 7 and the job-work answer: <https://gstcouncil.gov.in/sites/default/files/2024-02/sectoral-fq-gems-jewellery.pdf> (read 29 December 2026; 3% from 1 July 2017, still 3% after the rate changes of 22 September 2025) | **Stated beside the rates.** On your own sale, GST is 3% of the total transaction value whether making is shown separately or not; 5% is only for a job worker's charge on gold someone else supplied, which this tool does not bill. If your saved making rate differs from your goods rate, the settings screen says so and offers to copy the goods rate across, unconfirmed. |
+| **BIS gold grades** — IS 1417, BIS hallmarking FAQ Q4: <https://www.bis.gov.in/hallmarking-overview/hallmarking-faqs/hallmarking-faq/?lang=en> (checked 22 December 2026) | **Seeded, unconfirmed:** 14K585, 18K750, 20K833, 22K916, 23K958, 24K995; 9K375 as a voluntary grade. Until 29 December 2026 the seed was carat ÷ 24 (14K 583, 24K 1000, no 23K); a data file still holding those is named on the settings screen with one button to take the BIS figures. |
 | **Your BIS registration number** | Recorded as you type it and printed on the bill, labelled as recorded and not verified. |
 | **GSTIN, yours and the customer's** | Recorded as typed. Not validated, not looked up. |
 
@@ -80,9 +82,9 @@ Three states, and the words are the point:
 
 ### GST: nought and unconfirmed is a refusal to guess
 
-GST on jewellery is not one rate. There is the metal; there is the question of whether a making charge is part of a composite supply with the goods or a separate supply of job work; and there is whatever a hallmarking charge recovered from the customer is. Those answers have moved with notifications and circulars, and they turn on facts only your shop knows. A guessed rate on a tax invoice is worse than no rate, because the invoice looks finished.
+Which rate applies to your shop on a given day, and what a hallmarking charge recovered from the customer is, turn on notifications and on facts only your shop knows. A guessed rate on a tax invoice is worse than no rate, because the invoice looks finished. One thing is settled and the tool says it beside the rates: on your own sale, the making charge is part of the one 3% on the whole value, not a separate 5% supply (GST Council FAQ, Question 7). 5% is for job work.
 
-So: three rates, each with a box for where you got it, each with a tick. A shop whose accountant says all three are the same number enters it three times and ticks each. **The DRAFT gate is structural** — it is the only thing that makes a final invoice possible. Every rate lives in exactly one file, `internal/jewel/params.go`, and that file is the whole of what this tool believes about tax.
+So: three rates, each with a box for where you got it, each with a tick. A shop whose accountant says all three are the same number enters it three times and ticks each. **The DRAFT gate is structural** — it is the only thing that makes a final invoice possible. Every rate, and the making-charge rule with its source, lives in exactly one file, `internal/jewel/params.go`, and that file is the whole of what this tool believes about tax.
 
 ### The invoice layout is this tool's own
 
@@ -94,7 +96,7 @@ The invoice numbering — `INV-<year>-<nnnn>` and `CRN-<year>-<nnnn>`, sequentia
 
 ### Purity is yours
 
-You define the grades and the fineness you bill at. The grades shipped are nothing but the carat arithmetic — a carat is one twenty-fourth part, so 22 carat is 22÷24 of a thousand, 916.67, rounded down to 916 as the trade quotes it. Nothing in the seed list says anything about hallmarking, and **none of them ships confirmed**: an unconfirmed grade still bills, but the bill stays a draft until you have checked the fineness against the mark on your own stock.
+You define the grades and the fineness you bill at. The gold grades shipped are the BIS grades — 14K585, 18K750, 20K833, 22K916, 23K958, 24K995 — each carrying its source, plus 9K375 as a voluntary grade. If your 24 carat stock is marked 999, add that grade yourself. **None of them ships confirmed**: an unconfirmed grade still bills, but the bill stays a draft until you have checked the fineness against the mark on your own stock. Bills already issued keep the fineness they were billed at, whatever you change here.
 
 ## Install and run
 
@@ -137,7 +139,7 @@ Nothing leaves your machine. The interface is embedded in the binary, the tool b
 
 **It does not fetch the metal rate and never will.** The owner enters it. That is the design, not a limitation to be fixed later.
 
-**It states no GST rate.** Nought and unconfirmed is a refusal to guess.
+**It ships no GST rate.** Nought and unconfirmed is a refusal to guess. It states one rule — making is taxed with the goods at 3% on your own sale — and does not bill job work.
 
 **It takes no view on hallmarking obligations.** Which pieces require hallmarking, which are exempt, what a mark means, what any of it costs and what happens if you get it wrong — none of that is in this tool in any form.
 

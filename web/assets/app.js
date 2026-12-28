@@ -94,7 +94,7 @@
 
   function option(value, label) {
     var o = el("option", null, label);
-    o.value = value;            // always explicit: an <option> with no value submits its label
+    o.value = value;            // always explicit: an option element with no value submits its label
     return o;
   }
 
@@ -175,6 +175,12 @@
     (state.notes || []).forEach(function (note) {
       notes.appendChild(el("p", "note", "When your data file was loaded: " + note));
     });
+    if ((state.seedUpdates && state.seedUpdates.length) || state.makingGstWarning) {
+      notes.appendChild(el("p", "note", "A saved figure is out of date since this tool's correction of 29 December 2026" +
+        (state.seedUpdates && state.seedUpdates.length ? " (purity grades " + state.seedUpdates.map(function (u) { return u.code; }).join(", ") + ")" : "") +
+        (state.makingGstWarning ? " (GST on making charges)" : "") +
+        ". Open “Shop, purity & GST” to see it and take the new figure."));
+    }
 
     // dates default to today
     ["bill-date", "r-date", "v-date", "d-day"].forEach(function (id) {
@@ -186,6 +192,7 @@
     renderRates();
     renderTaxes();
     renderPurityTable();
+    renderRuleNotices();
     renderBillLines();
     renderDocuments();
 
@@ -327,6 +334,7 @@
       pctInput.type = "text";
       pctInput.inputMode = "decimal";
       pctInput.id = "tax-" + key;
+      pctInput.setAttribute("aria-label", rate.label + ", per cent");
       pctInput.value = percent(rate.basisPoints);
       pctWrap.appendChild(pctInput);
       pctWrap.appendChild(el("span", "suf", "%"));
@@ -338,6 +346,7 @@
       var srcInput = el("input");
       srcInput.type = "text";
       srcInput.id = "taxsrc-" + key;
+      srcInput.setAttribute("aria-label", rate.label + ", where you got it");
       srcInput.value = rate.source || "";
       srcInput.placeholder = "notification / circular / who told you";
       srcWrap.appendChild(srcInput);
@@ -357,6 +366,53 @@
     });
   }
 
+  // A saved figure that a correction of this tool made out of date: named,
+  // dated, and taken only when the owner presses the button.
+  function renderRuleNotices() {
+    byId("making-gst-rule").textContent = state.makingGstRule;
+    byId("making-gst-source").textContent = "Source: " + state.makingGstSource;
+
+    var mk = byId("making-gst-warning");
+    clear(mk);
+    if (state.makingGstWarning) {
+      var box = el("div", "note");
+      box.appendChild(el("p", null, state.makingGstWarning));
+      var use = el("button", "btn", "Use my goods rate (" + percent(state.taxes.metal.basisPoints) + "%) for making charges");
+      use.type = "button";
+      use.addEventListener("click", function () {
+        var t = JSON.parse(JSON.stringify(state.taxes));
+        t.making.basisPoints = t.metal.basisPoints;
+        t.making.source = "same as the goods rate: " + state.makingGstSource;
+        t.making.confirmed = false;
+        api("PUT", "api/taxes", t)
+          .then(function (payload) { state = payload; render(); flash("Saved. Tick the making rate once you have checked it.", "ok"); })
+          .catch(fail);
+      });
+      box.appendChild(use);
+      mk.appendChild(box);
+    }
+
+    var su = byId("seed-updates");
+    clear(su);
+    if (state.seedUpdates && state.seedUpdates.length) {
+      var note = el("div", "note");
+      note.appendChild(el("p", null, "Your saved purity grades include figures from this tool's old seed list, which divided the carat by 24 instead of using the BIS grade:"));
+      var list = el("ul");
+      state.seedUpdates.forEach(function (u) { list.appendChild(el("li", null, u.message)); });
+      note.appendChild(list);
+      note.appendChild(el("p", null, "Bills already issued keep the fineness they were billed at. Taking the BIS figures changes future bills and today's stock value; a grade whose figure changes comes back unconfirmed."));
+      var take = el("button", "btn", "Take the BIS figures");
+      take.type = "button";
+      take.addEventListener("click", function () {
+        api("POST", "api/purity/seed-update", {})
+          .then(function (payload) { state = payload; render(); flash("Saved. Confirm each changed grade.", "ok"); })
+          .catch(fail);
+      });
+      note.appendChild(take);
+      su.appendChild(note);
+    }
+  }
+
   function renderPurityTable() {
     var body = byId("purity-table").querySelector("tbody");
     clear(body);
@@ -370,6 +426,7 @@
       var ok = el("td");
       var box = el("input");
       box.type = "checkbox";
+      box.setAttribute("aria-label", "Confirm " + g.code);
       box.checked = !!g.confirmed;
       box.addEventListener("change", function () {
         api("PUT", "api/purity", { code: g.code, confirmed: box.checked, confirmOnly: true, metal: g.metal, finenessPerMille: g.finenessPerMille })

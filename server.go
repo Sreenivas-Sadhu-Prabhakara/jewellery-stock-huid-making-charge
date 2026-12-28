@@ -57,6 +57,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("PUT /api/valuation-basis", s.handlePutBasis)
 	s.mux.HandleFunc("PUT /api/purity", s.handlePutPurity)
 	s.mux.HandleFunc("DELETE /api/purity", s.handleDeletePurity)
+	s.mux.HandleFunc("POST /api/purity/seed-update", s.handleSeedUpdate)
 	s.mux.HandleFunc("POST /api/rate", s.handlePostRate)
 	s.mux.HandleFunc("PUT /api/piece", s.handlePutPiece)
 	s.mux.HandleFunc("DELETE /api/piece", s.handleDeletePiece)
@@ -107,6 +108,10 @@ type stateResponse struct {
 	LayoutVersion  string               `json:"layoutVersion"`
 	Rounding       string               `json:"rounding"`
 	Unconfirmed    []string             `json:"unconfirmedTaxRates"`
+	MakingGSTRule  string               `json:"makingGstRule"`
+	MakingGSTSrc   string               `json:"makingGstSource"`
+	MakingWarning  string               `json:"makingGstWarning"`
+	SeedUpdates    []jewel.SeedUpdate   `json:"seedUpdates"`
 	Documents      []jewel.DocumentView `json:"documents"`
 }
 
@@ -126,6 +131,9 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		Pieces:        []pieceView{},
 		Documents:     []jewel.DocumentView{},
 		Metals:        []jewel.Metal{},
+		MakingGSTRule: jewel.JewellerySaleGSTRule,
+		MakingGSTSrc:  jewel.JewellerySaleGSTSource,
+		SeedUpdates:   []jewel.SeedUpdate{},
 	}
 
 	s.store.Read(func(reg *jewel.Register) {
@@ -135,6 +143,8 @@ func (s *Server) handleState(w http.ResponseWriter, r *http.Request) {
 		out.ValuationBasis = reg.ValuationBasis
 		out.BasisNote = reg.ValuationBasis.Describe()
 		out.Unconfirmed = reg.Taxes.Unconfirmed(true, true)
+		out.MakingWarning = reg.Taxes.MakingMismatch()
+		out.SeedUpdates = append(out.SeedUpdates, reg.Purities.SeedUpdates()...)
 		out.Documents = reg.View()
 
 		atPurity := func(rate jewel.Rate) map[string]jewel.Paise {
@@ -361,6 +371,21 @@ func (s *Server) handlePutPurity(w http.ResponseWriter, r *http.Request) {
 		}
 		_, err := reg.Purities.Put(in.Purity)
 		return err
+	}); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	s.handleState(w, r)
+}
+
+// handleSeedUpdate is the owner's one action to take the current BIS seed
+// figures for grades still saved at this tool's old carat ÷ 24 seed.
+func (s *Server) handleSeedUpdate(w http.ResponseWriter, r *http.Request) {
+	if err := s.store.Write(func(reg *jewel.Register) error {
+		if len(reg.Purities.ApplySeedUpdates()) == 0 {
+			return fmt.Errorf("no saved purity grade is still at this tool's old seed figure")
+		}
+		return nil
 	}); err != nil {
 		writeError(w, http.StatusBadRequest, err)
 		return

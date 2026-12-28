@@ -64,7 +64,7 @@ func stockUpTheShop(t *testing.T, s *Server) {
 	})
 	taxes := jewel.DefaultTaxRates()
 	taxes.Metal.BasisPoints, taxes.Metal.Confirmed = 300, true
-	taxes.Making.BasisPoints, taxes.Making.Confirmed = 500, true
+	taxes.Making.BasisPoints, taxes.Making.Confirmed = 300, true
 	taxes.Hallmarking.BasisPoints, taxes.Hallmarking.Confirmed = 1800, true
 	mustDo(t, s, "PUT", "/api/taxes", taxes)
 	mustDo(t, s, "PUT", "/api/piece", map[string]any{
@@ -157,9 +157,9 @@ func TestIssueThenPrintThroughTheAPI(t *testing.T) {
 		t.Errorf("with every figure confirmed the bill should be final: %v", issued.DraftReasons)
 	}
 	// 7007400 metal + 510000 making + 4500 hallmarking
-	// + 210222 + 25500 + 810 GST = 7758432
-	if issued.Totals.TotalPaise != 7758432 {
-		t.Errorf("total = %d paise, want 7758432", issued.Totals.TotalPaise)
+	// + 210222 + 15300 + 810 GST = 7748232
+	if issued.Totals.TotalPaise != 7748232 {
+		t.Errorf("total = %d paise, want 7748232", issued.Totals.TotalPaise)
 	}
 
 	text := mustDo(t, s, "GET", "/api/document.txt?number="+issued.Number, nil)
@@ -409,4 +409,48 @@ func TestTheRegisterSurvivesARestart(t *testing.T) {
 			t.Error("the frozen rate and fineness did not survive the restart")
 		}
 	})
+}
+
+// A data file saved before 29 December 2026 holds the old carat ÷ 24 seed and
+// may hold 5% on making. Both are named in the state, nothing changes on load,
+// and the seed is taken with one call.
+func TestOldSeedAndMakingRateAreNamedAndTakenOnRequest(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "book.json")
+	old := `{"purities":{"grades":[{"code":"14K","label":"14 carat gold","metal":"gold","finenessPerMille":583,` +
+		`"basis":"arithmetic conversion from carat (carat ÷ 24), rounded down as the trade quotes it — confirm against the mark on your own stock before you bill at it"}]},` +
+		`"taxes":{"metal":{"basisPoints":300,"confirmed":true},"making":{"basisPoints":500,"confirmed":true},"hallmarking":{}},` +
+		`"pieces":[],"documents":[],"valuationBasis":"metal-rate"}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	store, err := OpenStore(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NewServer(store, fstest.MapFS{"index.html": {Data: []byte("<!doctype html>")}})
+
+	var state stateResponse
+	if err := json.Unmarshal(mustDo(t, s, "GET", "/api/state", nil).Body.Bytes(), &state); err != nil {
+		t.Fatal(err)
+	}
+	if len(state.SeedUpdates) != 2 || state.Purities[0].FinenessPerMille != 583 {
+		t.Fatalf("seed updates = %+v, purities = %+v", state.SeedUpdates, state.Purities)
+	}
+	if !strings.Contains(state.MakingWarning, "5.00%") || state.MakingGSTRule == "" {
+		t.Errorf("the 5%% making rate must be named: %q", state.MakingWarning)
+	}
+	if state.Taxes.Making.BasisPoints != 500 {
+		t.Error("the saved rate must not change on its own")
+	}
+
+	if err := json.Unmarshal(mustDo(t, s, "POST", "/api/purity/seed-update", nil).Body.Bytes(), &state); err != nil {
+		t.Fatal(err)
+	}
+	if len(state.SeedUpdates) != 0 {
+		t.Errorf("nothing should be left: %+v", state.SeedUpdates)
+	}
+	if rec := do(t, s, "POST", "/api/purity/seed-update", nil); rec.Code != http.StatusBadRequest {
+		t.Errorf("a second call has nothing to take: %d", rec.Code)
+	}
 }
