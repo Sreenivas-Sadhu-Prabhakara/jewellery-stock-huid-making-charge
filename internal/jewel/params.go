@@ -33,7 +33,9 @@ const (
 		"5% applies only to job work: a job worker's charge for making jewellery from gold that someone else supplied."
 	JewellerySaleGSTSource = "GST Council sectoral FAQ, gems and jewellery, Question 7 and the job-work answer: " +
 		"https://gstcouncil.gov.in/sites/default/files/2024-02/sectoral-fq-gems-jewellery.pdf " +
-		"(3% with effect from 1 July 2017; still 3% after the rate changes of 22 September 2025; read 29 December 2026)"
+		"(3% with effect from 1 July 2017; still 3% after the rate changes of 22 September 2025; read 29 December 2026). " +
+		"Job work on Chapter 71 goods other than diamonds stays 5% (2.5% central tax) after Notification 15/2025-Central Tax (Rate) " +
+		"of 17 September 2025, serial 26(ii)(i) of heading 9988; diamonds 1.5%"
 )
 
 // TaxRate is one user-editable rate, in basis points, with the note and the

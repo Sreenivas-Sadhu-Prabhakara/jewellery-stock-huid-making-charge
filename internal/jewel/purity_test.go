@@ -255,6 +255,10 @@ func TestMakingRateThatDiffersFromTheGoodsRateIsNamed(t *testing.T) {
 	if !strings.Contains(JewellerySaleGSTSource, "gstcouncil.gov.in") {
 		t.Error("the rule must carry its source")
 	}
+	// review 29 Dec 2026: the 5% job-work figure rests on the 2025 notification, not only the 2017 FAQ
+	if !strings.Contains(JewellerySaleGSTSource, "15/2025-Central Tax (Rate)") {
+		t.Error("the job-work 5% must cite the rate notification in force since 22 September 2025")
+	}
 }
 
 func TestTaxRateValidationCatchesAPercentageTypedAsABasisPoint(t *testing.T) {
